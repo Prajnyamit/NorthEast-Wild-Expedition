@@ -45,7 +45,7 @@ export default function Hero() {
     const headingTwo = firstValue(
         hero,
         ["heading_highlight", "title_line_2", "highlight"],
-        "Into The Wild."
+        ""
     );
 
     const description = firstValue(

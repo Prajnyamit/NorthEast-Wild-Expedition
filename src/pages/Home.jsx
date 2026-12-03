@@ -155,7 +155,7 @@ export default function Home() {
 
 
             <WhyUs />
-            <InspirationGallery />
+            {/* <InspirationGallery /> */}
 
             {testimonials.length > 0 && (
                 <section className="defer-render bg-beige py-16 md:py-20" data-testid="testimonials-section">
