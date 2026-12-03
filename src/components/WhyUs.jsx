@@ -6,7 +6,7 @@ const ICONS = { Compass, MapPinned, Users, Leaf };
 
 export default function WhyUs() {
     return (
-        <section className="bg-canvas py-24" data-testid="why-us-section">
+        <section className="bg-canvas py-16 md:py-20" data-testid="why-us-section">
             <div className="mx-auto max-w-7xl px-5 lg:px-8">
                 <SectionHeading
                     eyebrow="Why Travel With Us"

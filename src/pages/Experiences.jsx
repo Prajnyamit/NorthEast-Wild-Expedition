@@ -5,6 +5,7 @@ import PageHeader from "../components/PageHeader";
 import ExperienceCard from "../components/ExperienceCard";
 import Newsletter from "../components/Newsletter";
 import { Reveal, SectionHeading } from "../components/Reveal";
+import { TileSkeleton } from "../components/Skeletons";
 import { useSiteContent } from "../lib/sheets";
 
 const BENTO = [
@@ -30,7 +31,7 @@ export default function Experiences() {
             />
 
             <section
-                className="bg-canvas py-20"
+                className="bg-canvas py-14 md:py-16"
                 data-testid="experiences-page"
             >
                 <div className="mx-auto max-w-7xl px-5 lg:px-8">
@@ -52,16 +53,17 @@ export default function Experiences() {
                         </Reveal>
                     </div>
 
-                    {loading ? (
-                        <p className="py-16 text-center text-sm text-moss">
-                            Loading experiences...
-                        </p>
-                    ) : error ? (
+                    {loading && experiences.length === 0 ? (
+                        <div className="mt-10 grid auto-rows-[150px] grid-flow-dense grid-cols-2 gap-3 md:auto-rows-[170px] md:grid-cols-4 md:gap-4">
+                            {BENTO.map((c, i) => <TileSkeleton key={i} className={c} h="h-full" />)}
+                        </div>
+                    
+                    ) : error && experiences.length === 0 ? (
                         <p className="py-16 text-center text-sm text-moss">
                             Experiences could not be loaded. Please try again later.
                         </p>
                     ) : experiences.length > 0 ? (
-                        <div className="mt-14 grid auto-rows-[150px] grid-cols-2 gap-4 md:auto-rows-[190px] md:grid-cols-4">
+                        <div className="mt-10 grid grid-flow-dense auto-rows-[150px] grid-cols-2 gap-3 md:auto-rows-[170px] md:grid-cols-4 md:gap-4">
                             {experiences.map((e, i) => (
                                 <ExperienceCard
                                     key={e.id}

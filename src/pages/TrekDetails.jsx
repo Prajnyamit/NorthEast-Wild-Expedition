@@ -16,6 +16,9 @@ import {
 } from "lucide-react";
 
 import { useTrek } from "../lib/sheets";
+import SmartImage from "../components/SmartImage";
+import { PageSkeleton } from "../components/Skeletons";
+import { isInSeason } from "../lib/season";
 
 const FALLBACK_IMAGE =
     "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1600&q=85";
@@ -44,7 +47,7 @@ function formatPrice(value) {
 
 function SectionTitle({ eyebrow, title, description }) {
     return (
-        <div className="mb-8">
+        <div className="mb-6">
             {eyebrow && (
                 <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.25em] text-gold-deep">
                     {eyebrow}
@@ -64,15 +67,9 @@ function SectionTitle({ eyebrow, title, description }) {
 
 export default function TrekDetails() {
     const { id } = useParams();
-    const { trek, loading, error } = useTrek(id);
+    const { trek, loading, detailsReady, error } = useTrek(id);
 
-    if (loading && !trek) {
-        return (
-            <div className="flex min-h-[70vh] items-center justify-center bg-canvas">
-                <div className="h-9 w-9 animate-spin rounded-full border-2 border-gold border-t-transparent" />
-            </div>
-        );
-    }
+    if (loading && !trek) return <PageSkeleton />;
 
     if (error && !trek) {
         return (
@@ -146,22 +143,23 @@ export default function TrekDetails() {
         <div className="bg-canvas">
 
             {/* HERO */}
-            <section className="relative flex min-h-[75vh] items-end overflow-hidden bg-forest md:min-h-[85vh]">
-                <img
+            <section className="relative flex min-h-[62vh] items-end overflow-hidden bg-forest md:min-h-[70vh]">
+                <SmartImage
                     src={heroImage}
+                    fallback={FALLBACK_IMAGE}
                     alt={title}
-                    onError={(e) => {
-                        e.currentTarget.src = FALLBACK_IMAGE;
-                    }}
+                    priority
+                    widths={[800, 1280, 1920]}
+                    sizes="100vw"
                     className="absolute inset-0 h-full w-full object-cover"
                 />
 
                 <div className="absolute inset-0 bg-gradient-to-t from-forest via-forest/45 to-black/20" />
 
-                <div className="relative z-10 mx-auto w-full max-w-7xl px-5 pb-14 pt-32 lg:px-8 md:pb-20">
+                <div className="relative z-10 mx-auto w-full max-w-7xl px-5 pb-10 pt-28 lg:px-8 md:pb-14">
                     <Link
                         to="/treks"
-                        className="mb-12 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-beige/80 transition hover:text-gold"
+                        className="mb-8 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-beige/80 transition hover:text-gold"
                     >
                         <ArrowLeft className="h-4 w-4" />
                         All Treks
@@ -171,12 +169,12 @@ export default function TrekDetails() {
                         {location || "Uttarakhand, Himalayas"}
                     </p>
 
-                    <h1 className="max-w-4xl font-serif text-5xl leading-[1.05] text-beige md:text-7xl">
+                    <h1 className="max-w-4xl font-serif text-4xl leading-[1.05] text-beige md:text-6xl">
                         {title}
                     </h1>
 
                     {description && (
-                        <p className="mt-6 max-w-2xl text-sm leading-relaxed text-beige/75 md:text-base">
+                        <p className="mt-5 line-clamp-3 max-w-2xl text-sm leading-relaxed text-beige/75 md:text-base">
                             {description}
                         </p>
                     )}
@@ -216,7 +214,7 @@ export default function TrekDetails() {
 
             {/* QUICK FACTS */}
             <section className="border-b border-ink/10 bg-beige">
-                <div className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-5 py-8 md:grid-cols-4 lg:px-8">
+                <div className="mx-auto grid max-w-7xl grid-cols-2 gap-5 px-5 py-6 md:grid-cols-[repeat(auto-fit,minmax(150px,1fr))] lg:px-8">
                     {[
                         { label: "Duration", value: duration, icon: Clock },
                         { label: "Starting Point", value: startPoint, icon: MapPin },
@@ -236,6 +234,9 @@ export default function TrekDetails() {
                                     <p className="mt-1 text-sm font-semibold text-ink">
                                         {item.value}
                                     </p>
+                                    {item.label === "Best Season" && isInSeason(item.value) === true && (
+                                        <span className="mt-1.5 inline-block rounded-full bg-gold px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-charcoal">In season now</span>
+                                    )}
                                 </div>
                             );
                         })}
@@ -244,7 +245,7 @@ export default function TrekDetails() {
 
             {/* OVERVIEW */}
             {description && (
-                <section className="mx-auto max-w-7xl px-5 py-20 lg:px-8">
+                <section className="mx-auto max-w-7xl px-5 py-12 md:py-16 lg:px-8">
                     <SectionTitle
                         eyebrow="Discover the journey"
                         title="About this trek"
@@ -255,7 +256,7 @@ export default function TrekDetails() {
 
             {/* ITINERARY */}
             {itinerary.length > 0 && (
-                <section className="bg-beige py-20">
+                <section className="bg-beige py-12 md:py-16">
                     <div className="mx-auto max-w-5xl px-5 lg:px-8">
                         <SectionTitle
                             eyebrow="Your journey"
@@ -320,9 +321,18 @@ export default function TrekDetails() {
                 </section>
             )}
 
+            {!detailsReady && itinerary.length === 0 && (
+                <section className="bg-beige py-12" role="status" aria-label="Loading itinerary">
+                    <div className="mx-auto max-w-5xl space-y-3 px-5 lg:px-8">
+                        <div className="mb-6 h-8 w-56 rounded bg-ink/10" />
+                        {[0, 1, 2].map((i) => <div key={i} className="h-16 rounded-xl bg-ink/10" />)}
+                    </div>
+                </section>
+            )}
+
             {/* GALLERY */}
             {gallery.length > 0 && (
-                <section className="mx-auto max-w-7xl px-5 py-20 lg:px-8">
+                <section className="mx-auto max-w-7xl px-5 py-12 md:py-16 lg:px-8">
                     <SectionTitle
                         eyebrow="Visual journey"
                         title="Moments from the mountains"
@@ -336,14 +346,12 @@ export default function TrekDetails() {
                                     index === 0 ? "col-span-2 row-span-2" : ""
                                 }`}
                             >
-                                <img
+                                <SmartImage
                                     src={item.image}
                                     alt={item.caption || `${title} trek`}
-                                    loading="lazy"
-                                    onError={(e) => {
-                                        e.currentTarget.style.display = "none";
-                                    }}
-                                    className="h-full min-h-[170px] w-full object-cover transition duration-700 hover:scale-105"
+                                    widths={[400, 700, 1000]}
+                                    sizes="(min-width: 768px) 33vw, 50vw"
+                                    className="h-full min-h-[150px] w-full object-cover transition duration-700 hover:scale-105"
                                 />
                                 {item.caption && (
                                     <p className="bg-beige px-3 py-2 text-xs text-ink/60">
@@ -358,7 +366,7 @@ export default function TrekDetails() {
 
             {/* INCLUSIONS AND EXCLUSIONS */}
             {(inclusions.length > 0 || exclusions.length > 0) && (
-                <section className="bg-beige py-20">
+                <section className="bg-beige py-12 md:py-16">
                     <div className="mx-auto grid max-w-7xl gap-12 px-5 md:grid-cols-2 lg:px-8">
                         {inclusions.length > 0 && (
                             <div>
@@ -425,7 +433,7 @@ export default function TrekDetails() {
 
             {/* FAQ */}
             {faqs.length > 0 && (
-                <section className="bg-beige py-20">
+                <section className="bg-beige py-12 md:py-16">
                     <div className="mx-auto max-w-4xl px-5 lg:px-8">
                         <SectionTitle
                             eyebrow="Need to know"
@@ -455,7 +463,7 @@ export default function TrekDetails() {
 
             {/* REVIEWS */}
             {reviews.length > 0 && (
-                <section className="mx-auto max-w-7xl px-5 py-20 lg:px-8">
+                <section className="mx-auto max-w-7xl px-5 py-12 md:py-16 lg:px-8">
                     <SectionTitle
                         eyebrow="Traveller stories"
                         title="Experiences from our trekkers"
@@ -486,7 +494,7 @@ export default function TrekDetails() {
             )}
 
             {/* FINAL CTA */}
-            <section className="bg-forest px-5 py-20 text-center">
+            <section className="bg-forest px-5 py-14 md:py-16 text-center">
                 <p className="mb-4 font-mono text-[10px] uppercase tracking-[0.25em] text-gold">
                     Your next adventure starts here
                 </p>

@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 const SHEET_ID_FALLBACK =
     "1NXjMp_8sljN2ohvzFo-tGUGlRDJvBco_U74Y6QwXG2U";
@@ -10,7 +10,9 @@ const SHEET_ID =
         process.env.REACT_APP_SHEET_ID) ||
     SHEET_ID_FALLBACK;
 
-const CACHE_KEY = "mt_sheet_cache_v4";
+// Raw sheet rows are kept in localStorage: returning visitors see content instantly and
+// the data is refreshed in the background (stale-while-revalidate).
+const CACHE_KEY = "mt_sheet_raw_v5";
 const CACHE_TTL = 5 * 60 * 1000;
 
 const TABS = {
@@ -166,7 +168,7 @@ const groupBy = (rows, key) =>
 
 // ---------- Shape the data ----------
 
-function build(raw) {
+function build(raw, detailsReady = true) {
     // Trek-related data
     const gallery = groupBy(
         [...raw.gallery].sort(
@@ -285,7 +287,9 @@ function build(raw) {
                 altitude: destination.altitude || "",
                 season: destination.season || "",
                 code: destination.code || "",
-                duration: trekItinerary.length ? `${trekItinerary.length} days (itinerary outline)` : "Contact for duration",
+                duration: trekItinerary.length
+                    ? `${trekItinerary.length} days (itinerary outline)`
+                    : detailsReady ? "Contact for duration" : "",
                 price: "",
                 difficulty: "",
                 featured: false,
@@ -379,9 +383,48 @@ function build(raw) {
     };
 }
 
-// ---------- Fetching and cache ----------
+// ---------- Fetching ----------
+//
+// The 15 sheet tabs used to be loaded together and the whole site waited for all of them.
+// Now they load in three independent groups and the UI updates as each one lands:
+//   hero    -> tiny, fetched first so the landing image can start downloading at once
+//   core    -> what the home / listing pages need (destinations, experiences, treks ...)
+//   detail  -> itinerary, gallery, FAQ, reviews ... only needed on the detail pages
 
-const EMPTY = {
+const HERO_KEYS = ["hero"];
+const CORE_KEYS = ["settings", "destinations", "experiences", "experienceDetails", "treks", "testimonials"];
+const DETAIL_KEYS = [
+    "experienceGallery", "gallery", "itinerary", "inclusions",
+    "exclusions", "reviews", "faq", "documents",
+];
+const OPTIONAL = new Set(["experienceDetails", "experienceGallery"]);
+const REQUIRED_FOR_CONTENT = ["destinations", "treks", "experiences"];
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function fetchTab([tab, firstHeader], optional = false) {
+    const url =
+        `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq` +
+        `?tqx=out:csv&sheet=${encodeURIComponent(tab)}`;
+
+    let lastError;
+    for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            return toObjects(parseCSV(await response.text()), firstHeader);
+        } catch (error) {
+            lastError = error;
+            if (attempt === 0) await sleep(600); // one quick retry for flaky mobile networks
+        }
+    }
+    console.warn(`[sheets] Could not load tab "${tab}"${optional ? " (optional)" : ""}:`, lastError);
+    return null; // null = failed, [] = loaded but empty
+}
+
+// ---------- Store (module level, shared by every component) ----------
+
+const EMPTY_DATA = {
     settings: {},
     hero: null,
     destinations: [],
@@ -391,180 +434,126 @@ const EMPTY = {
     testimonials: [],
 };
 
+const raw = {};
+Object.keys(TABS).forEach((key) => { raw[key] = []; });
 
-async function fetchTab([tab, firstHeader], optional = false) {
-    try {
-        const url =
-            `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq` +
-            `?tqx=out:csv&sheet=${encodeURIComponent(tab)}`;
+let state = {
+    data: EMPTY_DATA,
+    heroReady: false,
+    coreReady: false,
+    detailsReady: false,
+    error: null,
+};
+const listeners = new Set();
 
-        const response = await fetch(url);
-
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
-        }
-
-        const rows = parseCSV(await response.text());
-        const data = toObjects(rows, firstHeader);
-
-        if (!data.length && optional) {
-            console.warn(
-                `[sheets] Optional tab "${tab}" is empty or has an incorrect header.`
-            );
-        }
-
-        return data;
-    } catch (error) {
-        if (optional) {
-            console.warn(
-                `[sheets] Optional tab "${tab}" could not be loaded:`,
-                error
-            );
-            return [];
-        }
-
-        throw new Error(
-            `Could not load tab "${tab}". Check spreadsheet permissions and tab name. ${error.message}`
-        );
-    }
+function publish(patch = {}) {
+    state = { ...state, ...patch };
+    state.data = build(raw, state.detailsReady);
+    listeners.forEach((listener) => listener());
 }
 
+const subscribe = (listener) => {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+};
+const getSnapshot = () => state;
 
-async function loadAll() {
-    const keys = Object.keys(TABS);
-
-    const results = await Promise.all(
-        keys.map((key) => {
-            const isOptional =
-                key === "experienceDetails" ||
-                key === "experienceGallery";
-
-            return fetchTab(TABS[key], isOptional);
-        })
-    );
-
-    const raw = Object.fromEntries(
-        keys.map((key, index) => [key, results[index]])
-    );
-
-    return build(raw);
-}
-
-const readCache = () => {
+function readCache() {
     try {
-        const cached = JSON.parse(
-            sessionStorage.getItem(CACHE_KEY)
-        );
-
-        return cached && cached.data ? cached : null;
+        const cached = JSON.parse(localStorage.getItem(CACHE_KEY));
+        return cached && cached.raw ? cached : null;
     } catch {
         return null;
     }
-};
+}
 
-let inflight = null;
+function writeCache() {
+    try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), raw }));
+    } catch {
+        // Storage full or blocked: the site still works, it just won't be instant next time.
+    }
+}
 
-function getContent() {
-    if (!inflight) {
-        inflight = loadAll()
-            .then((data) => {
-                try {
-                    sessionStorage.setItem(
-                        CACHE_KEY,
-                        JSON.stringify({
-                            t: Date.now(),
-                            data,
-                        })
-                    );
-                } catch {
-                    // Ignore storage errors
-                }
+async function loadGroup(keys) {
+    const results = await Promise.all(keys.map((key) => fetchTab(TABS[key], OPTIONAL.has(key))));
+    keys.forEach((key, i) => {
+        // never overwrite good cached rows with a failed fetch
+        if (results[i] !== null) raw[key] = results[i];
+    });
+    return results.every((r) => r !== null);
+}
 
-                return data;
-            })
-            .finally(() => {
-                inflight = null;
-            });
+let started = false;
+
+export function loadSiteContent({ force = false } = {}) {
+    if (started && !force) return;
+    started = true;
+
+    const cached = readCache();
+    if (cached) {
+        Object.assign(raw, cached.raw);
+        const hasContent = REQUIRED_FOR_CONTENT.some((k) => (raw[k] || []).length);
+        publish({ heroReady: true, coreReady: hasContent, detailsReady: hasContent });
+        if (Date.now() - cached.t < CACHE_TTL && hasContent && !force) return;
     }
 
-    return inflight;
+    // hero first, on its own: tiny request, lets the landing image start downloading immediately
+    loadGroup(HERO_KEYS).then(() => publish({ heroReady: true }));
+
+    const corePromise = loadGroup(CORE_KEYS).then((ok) => {
+        const hasContent = REQUIRED_FOR_CONTENT.some((k) => (raw[k] || []).length);
+        publish({
+            coreReady: true,
+            error: hasContent ? null : new Error("Could not load content from the spreadsheet."),
+        });
+        return ok;
+    });
+
+    const detailPromise = loadGroup(DETAIL_KEYS).then((ok) => {
+        publish({ detailsReady: true });
+        return ok;
+    });
+
+    Promise.all([corePromise, detailPromise]).then(writeCache);
 }
+
+// Start downloading as soon as this file is imported, before React has even mounted.
+if (typeof window !== "undefined") loadSiteContent();
 
 // ---------- React hooks ----------
 
-// const { data, loading, error } = useSiteContent();
-
+// const { data, loading, error, detailsReady } = useSiteContent();
 export function useSiteContent() {
-    const cached = readCache();
-
-    const fresh =
-        cached && Date.now() - cached.t < CACHE_TTL;
-
-    const [state, setState] = useState({
-        data: cached ? cached.data : EMPTY,
-        loading: !fresh,
-        error: null,
-    });
-
-    useEffect(() => {
-        if (fresh) return;
-
-        let alive = true;
-
-        getContent()
-            .then((data) => {
-                if (alive) {
-                    setState({
-                        data,
-                        loading: false,
-                        error: null,
-                    });
-                }
-            })
-            .catch((error) => {
-                console.error("[sheets]", error);
-
-                if (alive) {
-                    setState((previous) => ({
-                        ...previous,
-                        loading: false,
-                        error,
-                    }));
-                }
-            });
-
-        return () => {
-            alive = false;
-        };
-
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-
-    return state;
+    const s = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+    return {
+        data: s.data,
+        loading: !s.coreReady,
+        heroReady: s.heroReady,
+        detailsReady: s.detailsReady,
+        error: s.coreReady ? s.error : null,
+    };
 }
 
 // const { trek, loading } = useTrek("T001");
-
 export function useTrek(id) {
-    const { data, loading, error } = useSiteContent();
-
+    const { data, loading, error, detailsReady } = useSiteContent();
     const normalizedId = String(id || "").trim().toUpperCase();
     return {
         trek: data.treks.find((t) => String(t.id).trim().toUpperCase() === normalizedId) || null,
         loading,
+        detailsReady,
         error,
     };
 }
 
 // const { experience, loading } = useExperience("E001");
-
 export function useExperience(id) {
-    const { data, loading, error } = useSiteContent();
-
+    const { data, loading, error, detailsReady } = useSiteContent();
     return {
-        experience:
-            data.experiences.find((e) => e.id === id) || null,
+        experience: data.experiences.find((e) => e.id === id) || null,
         loading,
+        detailsReady,
         error,
     };
 }

@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { MaskedLine, EASE } from "./Reveal";
-import { imgSize } from "../lib/img";
+import SmartImage from "./SmartImage";
 import { useSiteContent } from "../lib/sheets";
 
 const FALLBACK_IMAGE =
@@ -22,14 +22,13 @@ function firstValue(object, keys, fallback = "") {
 
 export default function Hero() {
     const ref = useRef(null);
-    const { data } = useSiteContent();
+    const { data, heroReady } = useSiteContent();
     const hero = data?.hero || {};
 
-    const imageUrl = firstValue(
-        hero,
-        ["image", "background_image", "hero_image", "image_url"],
-        FALLBACK_IMAGE
-    );
+    // Do not paint the stock fallback first and swap it later (double download + flash):
+    // wait for the hero row (tiny request, or instant from cache); fall back only if it has no image.
+    const sheetImage = firstValue(hero, ["image", "background_image", "hero_image", "image_url"], "");
+    const imageUrl = sheetImage || (heroReady ? FALLBACK_IMAGE : "");
 
     const eyebrow = firstValue(
         hero,
@@ -93,16 +92,25 @@ export default function Hero() {
             id="hero"
             className="relative h-[100svh] min-h-[620px] overflow-hidden bg-forest"
         >
-            <motion.div style={{ y }} className="absolute inset-0">
-                <motion.img
-                    src={imgSize(imageUrl, 1920)}
-                    alt="Uttarakhand Himalayan mountain landscape"
-                    fetchPriority="high"
-                    initial={{ scale: 1.18 }}
-                    animate={{ scale: 1 }}
-                    transition={{ duration: 2.4, ease: EASE }}
-                    className="img-tone h-full w-full object-cover"
-                />
+            <motion.div style={{ y }} className="img-shimmer absolute inset-0">
+                {imageUrl && (
+                    <motion.div
+                        initial={{ scale: 1.1 }}
+                        animate={{ scale: 1 }}
+                        transition={{ duration: 1.6, ease: EASE }}
+                        className="h-full w-full"
+                    >
+                        <SmartImage
+                            src={imageUrl}
+                            fallback={FALLBACK_IMAGE}
+                            alt="Uttarakhand Himalayan mountain landscape"
+                            priority
+                            widths={[800, 1280, 1920]}
+                            sizes="100vw"
+                            className="img-tone h-full w-full object-cover"
+                        />
+                    </motion.div>
+                )}
             </motion.div>
 
             <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/25 to-forest" />

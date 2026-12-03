@@ -81,12 +81,65 @@ html.lenis body {
     background-size: 220px 220px;
 }
 
+@media (max-width: 767px) {
+    .grain-overlay { display: none; }
+}
+
 /* Topography contour lines for dark sections */
 .topo-lines {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420' viewBox='0 0 420 420'%3E%3Cg fill='none' stroke='%23C29D59' stroke-opacity='0.08'%3E%3Cpath d='M0 80 Q 105 30 210 80 T 420 80'/%3E%3Cpath d='M0 140 Q 105 90 210 140 T 420 140'/%3E%3Cpath d='M0 200 Q 105 150 210 200 T 420 200'/%3E%3Cpath d='M0 260 Q 105 210 210 260 T 420 260'/%3E%3Cpath d='M0 320 Q 105 270 210 320 T 420 320'/%3E%3Cpath d='M0 380 Q 105 330 210 380 T 420 380'/%3E%3C/g%3E%3C/svg%3E");
 }
 
+/* Scroll reveal (driven by components/Reveal.jsx) */
+.reveal {
+    opacity: 0;
+    transform: translate3d(0, var(--reveal-y, 18px), 0);
+    transition: opacity 0.55s ease var(--reveal-delay, 0s),
+        transform 0.7s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0s);
+}
+.reveal.is-in {
+    opacity: 1;
+    transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+    .reveal {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+}
+
+/* Image placeholder shimmer: shown until the real image has loaded */
+.img-shimmer {
+    background-color: #1b2e22;
+    background-image: linear-gradient(100deg, transparent 30%, rgba(194, 157, 89, 0.12) 50%, transparent 70%);
+    background-size: 220% 100%;
+    animation: shimmer 1.6s ease-in-out infinite;
+}
+@keyframes shimmer {
+    from { background-position: 120% 0; }
+    to { background-position: -120% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .img-shimmer { animation: none; }
+}
+
+/* Skip rendering of far-away sections until they are near the viewport */
+.defer-render {
+    content-visibility: auto;
+    contain-intrinsic-size: 1px 700px;
+}
+
+/* Hide scrollbar on horizontal snap carousels */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
 /* Editorial image treatment */
 .img-tone {
     filter: saturate(0.92) contrast(1.04);
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
 }

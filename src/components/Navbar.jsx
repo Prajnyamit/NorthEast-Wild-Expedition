@@ -5,16 +5,14 @@ import { Menu, Search, User, X, ArrowUpRight } from "lucide-react";
 import { toast } from "sonner";
 import { Logo, LogoWordmark } from "./Logo";
 import SearchModal from "./SearchModal";
+import { routePrefetch } from "../lib/routes";
 import { scrollToId, stopScroll, startScroll } from "../lib/lenis";
 
-const PREFETCH = {
-    "/destinations": () => import("../pages/Destinations"),
-    "/experiences": () => import("../pages/Experiences"),
-    "/about": () => import("../pages/About"),
-};
+const PREFETCH = routePrefetch;
 
 const LINKS = [
     { label: "Explore", to: "/" },
+    { label: "Treks", to: "/treks" },
     { label: "Destinations", to: "/destinations" },
     { label: "Experiences", to: "/experiences" },
     { label: "About Us", to: "/about" },

@@ -13,6 +13,8 @@ import {
 
 import { useExperience } from "../lib/sheets";
 import { Reveal, SectionHeading } from "../components/Reveal";
+import SmartImage from "../components/SmartImage";
+import { PageSkeleton } from "../components/Skeletons";
 
 const FALLBACK_IMAGE =
     "https://images.unsplash.com/photo-1472396961693-142e6e269027?w=1400&q=85";
@@ -32,15 +34,7 @@ export default function ExperienceDetails() {
     const { id } = useParams();
     const { experience, loading, error } = useExperience(id);
 
-    if (loading) {
-        return (
-            <div className="flex min-h-[60vh] items-center justify-center bg-canvas">
-                <p className="text-sm uppercase tracking-[0.2em] text-moss">
-                    Loading experience...
-                </p>
-            </div>
-        );
-    }
+    if (loading && !experience) return <PageSkeleton />;
 
     if (error || !experience) {
         return (
@@ -80,19 +74,20 @@ export default function ExperienceDetails() {
     return (
         <main className="bg-canvas">
             {/* Hero */}
-            <section className="relative flex min-h-[65vh] items-end overflow-hidden bg-forest md:min-h-[78vh]">
-                <img
+            <section className="relative flex min-h-[55vh] items-end overflow-hidden bg-forest md:min-h-[64vh]">
+                <SmartImage
                     src={heroImage}
+                    fallback={FALLBACK_IMAGE}
                     alt={experience.title}
+                    priority
+                    widths={[800, 1280, 1920]}
+                    sizes="100vw"
                     className="absolute inset-0 h-full w-full object-cover"
-                    onError={(event) => {
-                        event.currentTarget.src = FALLBACK_IMAGE;
-                    }}
                 />
 
                 <div className="absolute inset-0 bg-gradient-to-t from-forest via-forest/45 to-black/20" />
 
-                <div className="relative z-10 mx-auto w-full max-w-7xl px-5 pb-14 pt-32 lg:px-8 md:pb-20">
+                <div className="relative z-10 mx-auto w-full max-w-7xl px-5 pb-10 pt-28 lg:px-8 md:pb-14">
                     <Link
                         to="/experiences"
                         className="mb-10 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-beige/80 transition hover:text-gold"
@@ -123,7 +118,7 @@ export default function ExperienceDetails() {
             </section>
 
             {/* Main content */}
-            <section className="py-20 md:py-28">
+            <section className="py-14 md:py-20">
                 <div className="mx-auto grid max-w-7xl gap-14 px-5 lg:grid-cols-[1.5fr_0.7fr] lg:px-8">
                     <div>
                         <Reveal>
@@ -151,7 +146,7 @@ export default function ExperienceDetails() {
 
                                 <div className="mt-8 grid gap-4 sm:grid-cols-2">
                                     {highlights.map((item, index) => (
-                                        <Reveal key={index} delay={index * 0.06}>
+                                        <Reveal key={index} delay={(index % 4) * 0.04}>
                                             <div className="flex items-start gap-3 border-b border-ink/10 py-4">
                                                 <span className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gold/15">
                                                     <Compass className="h-4 w-4 text-gold-deep" />
@@ -265,7 +260,7 @@ export default function ExperienceDetails() {
 
             {/* Gallery */}
             {gallery.length > 0 && (
-                <section className="bg-beige py-20 md:py-28">
+                <section className="bg-beige py-14 md:py-20">
                     <div className="mx-auto max-w-7xl px-5 lg:px-8">
                         <SectionHeading
                             eyebrow="Visual Journey"
@@ -275,20 +270,15 @@ export default function ExperienceDetails() {
 
                         <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                             {gallery.map((item, index) => (
-                                <Reveal key={item.id || index} delay={index * 0.07}>
+                                <Reveal key={item.id || index} delay={(index % 3) * 0.05}>
                                     <figure className="group overflow-hidden rounded-xl bg-forest">
-                                        <img
-                                            src={item.image || FALLBACK_IMAGE}
-                                            alt={
-                                                item.caption ||
-                                                experience.title
-                                            }
-                                            loading="lazy"
-                                            className="h-64 w-full object-cover transition duration-700 group-hover:scale-105 md:h-80"
-                                            onError={(event) => {
-                                                event.currentTarget.src =
-                                                    FALLBACK_IMAGE;
-                                            }}
+                                        <SmartImage
+                                            src={item.image}
+                                            fallback={FALLBACK_IMAGE}
+                                            alt={item.caption || experience.title}
+                                            widths={[400, 700, 1000]}
+                                            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                                            className="h-48 w-full object-cover transition duration-700 group-hover:scale-105 md:h-60"
                                         />
 
                                         {item.caption && (

@@ -7,13 +7,23 @@ import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import BackToTop from "./components/BackToTop";
 import Home from "./pages/Home";
+import { PageSkeleton } from "./components/Skeletons";
+import { loaders, prefetchRoutesWhenIdle, addPreconnect } from "./lib/routes";
 
-const TrekDetails = lazy(() => import("./pages/TrekDetails"));
-const ExperienceDetails = lazy(() => import("./pages/ExperienceDetails"));
-const Treks = lazy(() => import("./pages/Treks"));
-const Destinations = lazy(() => import("./pages/Destinations"));
-const Experiences = lazy(() => import("./pages/Experiences"));
-const About = lazy(() => import("./pages/About"));
+const TrekDetails = lazy(loaders.trekDetails);
+const ExperienceDetails = lazy(loaders.experienceDetails);
+const Treks = lazy(loaders.treks);
+const Destinations = lazy(loaders.destinations);
+const Experiences = lazy(loaders.experiences);
+const About = lazy(loaders.about);
+
+prefetchRoutesWhenIdle();
+addPreconnect([
+    "https://docs.google.com",
+    "https://lh3.googleusercontent.com",
+    "https://images.unsplash.com",
+    "https://images.pexels.com",
+]);
 
 function ScrollManager() {
     const { pathname } = useLocation();
@@ -23,16 +33,7 @@ function ScrollManager() {
     return null;
 }
 
-function PageFallback() {
-    return (
-        <div className="flex min-h-[70vh] items-center justify-center bg-canvas">
-            <div
-                className="h-9 w-9 animate-spin rounded-full border-2 border-gold border-t-transparent"
-                aria-label="Loading"
-            />
-        </div>
-    );
-}
+const PageFallback = PageSkeleton;
 
 export default function App() {
     useEffect(() => {

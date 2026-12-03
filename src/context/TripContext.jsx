@@ -1,5 +1,6 @@
-import { createContext, useContext } from "react";
-import TripOverlay from "../components/TripOverlay";
+import { createContext, lazy, Suspense, useContext } from "react";
+
+const TripOverlay = lazy(() => import("../components/TripOverlay"));
 
 const TripContext = createContext(null);
 
@@ -10,7 +11,7 @@ export function TripProvider({ children }) {
     return (
         <TripContext.Provider value={{ openTrip }}>
             {children}
-            <TripOverlay />
+            <Suspense fallback={null}><TripOverlay /></Suspense>
         </TripContext.Provider>
     );
 }
