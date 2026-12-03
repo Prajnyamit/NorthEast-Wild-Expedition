@@ -4,7 +4,7 @@ export const BRAND = {
     tagline: "Find Your Way Into The Wild.",
     email: "expeditions@newild.in",
     phone: "+91 88225 65517",
-    address: "Development Area, Gangtok, Sikkim 737101, India",
+    address: " India",
 };
 
 // Editable content source: publish your Google Sheet (File > Share > Publish to web),
