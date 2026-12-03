@@ -55,35 +55,34 @@ export default function Home() {
             <StatsBand />
             {/* <Marquee /> */}
 
-            <section id="destinations" className="bg-canvas py-16 md:py-20" data-testid="featured-destinations">
+            <section id="adventures" className="bg-canvas py-20" data-testid="featured-adventures">
                 <div className="mx-auto max-w-7xl px-5 lg:px-8">
                     <div className="flex flex-wrap items-end justify-between gap-6">
                         <SectionHeading
-                            eyebrow="Featured Destinations"
-                            title="Ranges that stay with you."
-                            description="From the lush valleys of Northeast India to the majestic Himalayan landscapes of Uttarakhand — discover extraordinary destinations, one trail at a time."
+                            eyebrow={showSeasonal ? `In season · ${month}` : "Trek Collection"}
+                            title={showSeasonal ? `Treks to do this ${month}.` : "Find a trail that feels like yours."}
+                            description={
+                                showSeasonal
+                                    ? "Routes whose best season includes this month. Contact our team to confirm current departures, availability and package details."
+                                    : "Compare the routes, landscapes and itinerary outlines. Contact our team to confirm current departures, availability and package details."
+                            }
                         />
                         <Reveal delay={0.2}>
-                            <Link
-                                to="/destinations"
-                                data-testid="home-view-all-destinations"
-                                className="group inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.2em] text-ink transition-colors hover:text-gold-deep"
-                            >
-                                All Destinations
+                            <Link to="/treks" className="group inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.2em] text-ink transition-colors hover:text-gold-deep">
+                                {showSeasonal ? `All ${seasonal.length} in season` : "All treks"}
                                 <ArrowRight className="h-4 w-4 text-gold-deep transition-transform duration-300 group-hover:translate-x-1" />
                             </Link>
                         </Reveal>
                     </div>
-                    <div className="no-scrollbar -mx-5 mt-10 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-2 md:mx-0 md:mt-12 md:grid md:grid-cols-12 md:gap-4 md:overflow-visible md:px-0 md:pb-0">
-                        {loading && destinations.length === 0
-                            ? DEST_LAYOUT.map((layout, i) => (
-                                  <div key={i} className={layout.className}>
-                                      <TileSkeleton h={layout.h} />
-                                  </div>
-                              ))
-                            : destinations.map((d, i) => (
-                                  <DestinationCard key={d.id} d={d} className={DEST_LAYOUT[i].className} h={DEST_LAYOUT[i].h} />
-                              ))}
+                    <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                        {loading && trekPicks.length === 0
+                            ? <CardGridSkeleton count={4} className="contents" />
+                            : trekPicks.map((t, i) => <AdventureCard key={t.id} trip={t} delay={(i % 4) * 0.05} />)}
+                    </div>
+                    <div className="mt-8 text-center">
+                        <Link to="/treks" className="inline-flex items-center gap-2 rounded-full border border-ink/20 px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-ink transition hover:border-gold hover:bg-beige">
+                            Explore all treks <ArrowRight className="h-4 w-4" />
+                        </Link>
                     </div>
                 </div>
             </section>
@@ -119,39 +118,41 @@ export default function Home() {
                 </div>
             </section>
 
-            <DarkBanner />
-
-            <section id="adventures" className="bg-canvas py-20" data-testid="featured-adventures">
+            <section id="destinations" className="bg-canvas py-16 md:py-20" data-testid="featured-destinations">
                 <div className="mx-auto max-w-7xl px-5 lg:px-8">
                     <div className="flex flex-wrap items-end justify-between gap-6">
                         <SectionHeading
-                            eyebrow={showSeasonal ? `In season · ${month}` : "Trek Collection"}
-                            title={showSeasonal ? `Treks to do this ${month}.` : "Find a trail that feels like yours."}
-                            description={
-                                showSeasonal
-                                    ? "Routes whose best season includes this month. Contact our team to confirm current departures, availability and package details."
-                                    : "Compare the routes, landscapes and itinerary outlines. Contact our team to confirm current departures, availability and package details."
-                            }
+                            eyebrow="Featured Adventures"
+                            title="Ranges that stay with you."
+                            description="From the lush valleys of Northeast India to the majestic Himalayan landscapes of Uttarakhand — discover extraordinary destinations, one trail at a time."
                         />
                         <Reveal delay={0.2}>
-                            <Link to="/treks" className="group inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.2em] text-ink transition-colors hover:text-gold-deep">
-                                {showSeasonal ? `All ${seasonal.length} in season` : "All treks"}
+                            <Link
+                                to="/destinations"
+                                data-testid="home-view-all-destinations"
+                                className="group inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.2em] text-ink transition-colors hover:text-gold-deep"
+                            >
+                                All Adventures
                                 <ArrowRight className="h-4 w-4 text-gold-deep transition-transform duration-300 group-hover:translate-x-1" />
                             </Link>
                         </Reveal>
                     </div>
-                    <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                        {loading && trekPicks.length === 0
-                            ? <CardGridSkeleton count={4} className="contents" />
-                            : trekPicks.map((t, i) => <AdventureCard key={t.id} trip={t} delay={(i % 4) * 0.05} />)}
-                    </div>
-                    <div className="mt-8 text-center">
-                        <Link to="/treks" className="inline-flex items-center gap-2 rounded-full border border-ink/20 px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-ink transition hover:border-gold hover:bg-beige">
-                            Explore all treks <ArrowRight className="h-4 w-4" />
-                        </Link>
+                    <div className="no-scrollbar -mx-5 mt-10 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-2 md:mx-0 md:mt-12 md:grid md:grid-cols-12 md:gap-4 md:overflow-visible md:px-0 md:pb-0">
+                        {loading && destinations.length === 0
+                            ? DEST_LAYOUT.map((layout, i) => (
+                                  <div key={i} className={layout.className}>
+                                      <TileSkeleton h={layout.h} />
+                                  </div>
+                              ))
+                            : destinations.map((d, i) => (
+                                  <DestinationCard key={d.id} d={d} className={DEST_LAYOUT[i].className} h={DEST_LAYOUT[i].h} />
+                              ))}
                     </div>
                 </div>
             </section>
+
+            <DarkBanner />
+
 
             <WhyUs />
             <InspirationGallery />

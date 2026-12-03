@@ -3,7 +3,7 @@ export const BRAND = {
     short: "NE Wild",
     tagline: "Find Your Way Into The Wild.",
     email: "expeditions@newild.in",
-    phone: "+91 98320 00000",
+    phone: "+91 88225 65517",
     address: "Development Area, Gangtok, Sikkim 737101, India",
 };
 
