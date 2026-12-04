@@ -23,7 +23,7 @@ import { isInSeason } from "../lib/season";
 const FALLBACK_IMAGE =
     "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1600&q=85";
 
-const WHATSAPP_NUMBER = "918825565517";
+const WHATSAPP_NUMBER = "918822565517";
 
 function getValue(...values) {
     return values.find(
